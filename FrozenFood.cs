@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using BepInEx.Configuration;
 using Comfort.Common;
 using EFT;
 using EFT.Communications;
@@ -48,19 +49,27 @@ namespace WinterOutbreak
         };
 
         private readonly Dictionary<string, float> _foodIce = new Dictionary<string, float>();
+        private ConfigEntry<bool> _foodFreezingEnabled;
+        private bool _raidFoodFreezingEnabled;
         private Fixed<float> _outdoorFreezeSeconds;
         private Fixed<float> _indoorThawSeconds;
         private Fixed<float> _fireThawSeconds;
         private Sprite _frozenFoodIcon;
         private bool _frozenFoodIconFailed;
 
-        private bool FrozenFoodActive => _raid != null
+        private bool FrozenFoodActive => _raidFoodFreezingEnabled
+            && _raid != null
             && _raid.SeasonsController?.Season == ESeason.Winter
             && _raid.SeasonsController.Status == ESeasonStatus.Winter
-            && Singleton<AbstractGame>.Instance?.Status == GameStatus.Started;
+            && Singleton<AbstractGame>.Instance?.Status == GameStatus.Started
+            && !IsDisabledMap(_raid.LocationId);
 
         private void BindFrozenFoodSettings()
         {
+            _foodFreezingEnabled = BindSetting(SurvivalSection, "Food Freezing", true,
+                "Eligible food and drinks can freeze in winter raids, except on maps listed under Disabled Maps. "
+                + "Changes apply to the next raid.", 7);
+
             _outdoorFreezeSeconds = new Fixed<float>(180f);
             _indoorThawSeconds = new Fixed<float>(360f);
             _fireThawSeconds = new Fixed<float>(60f);
@@ -105,6 +114,11 @@ namespace WinterOutbreak
 
         private void UpdateFrozenFood(Player player, bool nearFire, bool indoors, float elapsed)
         {
+            if (!_raidFoodFreezingEnabled)
+            {
+                return;
+            }
+
             var inventory = player.InventoryController?.Inventory;
             if (inventory == null)
             {
@@ -158,6 +172,7 @@ namespace WinterOutbreak
 
         private void ClearFrozenFood()
         {
+            _raidFoodFreezingEnabled = false;
             _foodIce.Clear();
             _frozenFoodIconFailed = false;
             if (_frozenFoodIcon != null)
