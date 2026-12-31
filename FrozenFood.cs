@@ -61,12 +61,14 @@ namespace WinterOutbreak
             && _raid != null
             && _raid.SeasonsController?.Season == ESeason.Winter
             && _raid.SeasonsController.Status == ESeasonStatus.Winter
-            && Singleton<AbstractGame>.Instance?.Status == GameStatus.Started;
+            && Singleton<AbstractGame>.Instance?.Status == GameStatus.Started
+            && !IsDisabledMap(_raid.LocationId);
 
         private void BindFrozenFoodSettings()
         {
             _foodFreezingEnabled = BindSetting(SurvivalSection, "Food Freezing", true,
-                "Eligible food and drinks can freeze in winter raids. Changes apply to the next raid.", 7);
+                "Eligible food and drinks can freeze in winter raids, except on maps listed under Disabled Maps. "
+                + "Changes apply to the next raid.", 7);
 
             _outdoorFreezeSeconds = new Fixed<float>(180f);
             _indoorThawSeconds = new Fixed<float>(360f);
