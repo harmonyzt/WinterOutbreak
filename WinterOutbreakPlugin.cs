@@ -254,6 +254,8 @@ namespace WinterOutbreak
             _raid = world;
             if (_raid != null)
             {
+                // Keep inventory overlays and consumption rules in sync for the whole raid.
+                _raidFoodFreezingEnabled = _foodFreezingEnabled.Value;
                 GameWorld.OnDispose += EndRaid;
             }
         }
